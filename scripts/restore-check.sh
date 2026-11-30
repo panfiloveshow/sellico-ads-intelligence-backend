@@ -56,8 +56,39 @@ log "Latest backup: $LATEST"
 # Drop check DB if leftover from previous run
 psql_exec postgres "DROP DATABASE IF EXISTS \"$CHECK_DB\";"
 
+if [[ "${BACKUP_USE_DOCKER:-0}" == "1" ]]; then
+  database_bytes=$(psql_query "$DB_NAME" "SELECT pg_database_size(current_database());")
+  free_kib=$(docker compose -f "$COMPOSE_FILE" exec -T postgres \
+    sh -ec 'df -Pk "$PGDATA"' | awk 'NR == 2 { print $4 }')
+  [[ "$database_bytes" =~ ^[0-9]+$ && "$free_kib" =~ ^[0-9]+$ ]] ||
+    fail "could not measure PostgreSQL size and free space"
+  database_kib=$(( (database_bytes + 1023) / 1024 ))
+  # Allow space for WAL and leave at least 2 GiB for the running service.
+  required_kib=$(( database_kib + database_kib / 5 + 2 * 1024 * 1024 ))
+  (( free_kib >= required_kib )) ||
+    fail "insufficient space for temporary restore: ${free_kib} KiB free, ${required_kib} KiB required"
+fi
+
+cleanup_on_exit() {
+  local result=$?
+  if (( check_db_created )); then
+    if psql_exec postgres "DROP DATABASE \"$CHECK_DB\";"; then
+      log "Check database dropped after interrupted or failed restore."
+    else
+      log "FAIL: could not drop the temporary check database."
+      result=1
+    fi
+  fi
+  exit "$result"
+}
+
 # Create fresh check DB
+check_db_created=0
+trap cleanup_on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 psql_exec postgres "CREATE DATABASE \"$CHECK_DB\";"
+check_db_created=1
 log "Check database created: $CHECK_DB"
 
 # Restore
@@ -102,6 +133,7 @@ done
 
 # Cleanup
 psql_exec postgres "DROP DATABASE \"$CHECK_DB\";"
+check_db_created=0
 log "Check database dropped."
 
 log "OK: backup $LATEST is restorable (migration $MIGRATION_VERSION, $TABLE_COUNT tables)"
