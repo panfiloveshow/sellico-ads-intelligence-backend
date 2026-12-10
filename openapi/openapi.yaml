@@ -6140,6 +6140,50 @@ paths:
           description: Validation error
         '401':
           description: Unauthorized
+  /api/v1/uzum/promotions:
+    get:
+      tags:
+        - Prices
+      summary: List Uzum Market promotions, CPO telemetry, and price recommendations
+      description: Fetches live Uzum Seller OpenAPI promotion offers, recommended mechanic prices, conversion, ROI, and CPO advertisement metadata.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: integration_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Uzum promotions and CPO telemetry report
+        '401':
+          description: Unauthorized
+  /api/v1/uzum/marketing/summary:
+    get:
+      tags:
+        - Prices
+      summary: Uzum Market marketing spend and DRR summary (UZS)
+      description: Aggregates Uzum finance orders and non-logistics expenses to compute real UZS marketing/boost spend, DRR %, storage overhead, and capabilities.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: integration_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 30
+      responses:
+        '200':
+          description: Uzum marketing and DRR summary
+        '401':
+          description: Unauthorized
 
 components:
   securitySchemes:

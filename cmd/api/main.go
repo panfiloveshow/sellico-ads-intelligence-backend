@@ -163,6 +163,7 @@ func main() {
 	ozonCampaignActionsService := service.NewOzonCampaignActionsService(deps.Queries, ozonPerfClient, []byte(cfg.EncryptionKey), deps.Logger)
 	ozonRepricerService := service.NewOzonRepricerService(deps.Queries, ozonSellerClient, []byte(cfg.EncryptionKey), deps.Logger)
 	uzumPriceExecutor := service.NewUzumPriceExecutor(uzumClient, sellicoClient, sellicoTokenManager, deps.Logger)
+	uzumMarketingService := service.NewUzumMarketingService(uzumClient, sellicoClient, sellicoTokenManager, deps.Logger)
 	if cfg.ManagerPriceExecutionEnabled {
 		validator := service.NewManagerPriceFinancialValidator(cfg.ProductsAPIBaseURL)
 		service.WithManagerWBPriceValidator(validator)(repricerService)
@@ -365,7 +366,7 @@ func main() {
 			}
 			return taskErr
 		}),
-		UzumPriceHandler: handler.NewUzumPriceHandler(uzumPriceExecutor),
+		UzumPriceHandler: handler.NewUzumPriceHandler(uzumPriceExecutor).WithMarketingService(uzumMarketingService),
 	})
 
 	addr := fmt.Sprintf("%s:%d", cfg.ServerHost, cfg.ServerPort)

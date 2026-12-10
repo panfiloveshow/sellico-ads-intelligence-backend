@@ -81,11 +81,45 @@ type SKUItem struct {
 
 // ProductItem represents a product row returned by GET /v1/product/shop/{shopId}.
 type ProductItem struct {
-	ProductID    int64         `json:"productId"`
-	Title        string        `json:"title"`
-	Price        int64         `json:"price"`
-	SpecialOffer *SpecialOffer `json:"specialOffer,omitempty"`
-	SKUList      []SKUItem     `json:"skuList"`
+	ProductID                int64           `json:"productId"`
+	Title                    string          `json:"title"`
+	Price                    int64           `json:"price"`
+	Viewers                  int64           `json:"viewers"`
+	Clicks                   *int64          `json:"clicks,omitempty"`
+	Conversion               float64         `json:"conversion"`
+	ROI                      json.RawMessage `json:"roi,omitempty"`
+	AuctionMember            bool            `json:"auctionMember"`
+	PromotionStatus          string          `json:"promotionStatus,omitempty"`
+	CPOAdvertisementsDetails json.RawMessage `json:"cpoAdvertisementsDetails,omitempty"`
+	SpecialOffer             *SpecialOffer   `json:"specialOffer,omitempty"`
+	SKUList                  []SKUItem       `json:"skuList"`
+}
+
+// FinanceOrderItem represents one item from GET /v1/finance/orders.
+type FinanceOrderItem struct {
+	OrderID             int64   `json:"orderId"`
+	ProductID           int64   `json:"productId"`
+	Status              string  `json:"status"`
+	Amount              int64   `json:"amount"`
+	AmountReturns       int64   `json:"amountReturns"`
+	SellPrice           float64 `json:"sellPrice"`
+	SellerPrice         float64 `json:"sellerPrice"`
+	Commission          float64 `json:"commission"`
+	LogisticDeliveryFee float64 `json:"logisticDeliveryFee"`
+	SellerProfit        float64 `json:"sellerProfit"`
+}
+
+// FinanceExpenseItem represents one payment entry from GET /v1/finance/expenses.
+type FinanceExpenseItem struct {
+	ID           int64   `json:"id"`
+	Name         string  `json:"name"`
+	Source       string  `json:"source"`
+	Code         string  `json:"code"`
+	PaymentPrice float64 `json:"paymentPrice"`
+	Amount       int64   `json:"amount"`
+	Status       string  `json:"status"`
+	Type         string  `json:"type"`
+	DateService  int64   `json:"dateService"`
 }
 
 // ProductListPage is a paginated result from GET /v1/product/shop/{shopId}.
@@ -259,6 +293,113 @@ func (c *Client) GetProducts(ctx context.Context, creds Credentials, page, size 
 		return envelope.Data, nil
 	}
 	return &ProductListPage{ProductList: []ProductItem{}}, nil
+}
+
+// GetFinanceOrders fetches paginated financial order items via GET /v1/finance/orders.
+func (c *Client) GetFinanceOrders(ctx context.Context, creds Credentials, fromMs, toMs int64) ([]FinanceOrderItem, error) {
+	shopID, err := c.ResolveShopID(ctx, creds)
+	if err != nil {
+		return nil, err
+	}
+
+	const pageSize = 100
+	const maxPages = 50
+	var all []FinanceOrderItem
+
+	for page := 0; page < maxPages; page++ {
+		q := url.Values{}
+		q.Set("shopIds", strconv.FormatInt(shopID, 10))
+		q.Set("dateFrom", strconv.FormatInt(fromMs, 10))
+		q.Set("dateTo", strconv.FormatInt(toMs, 10))
+		q.Set("page", strconv.Itoa(page))
+		q.Set("size", strconv.Itoa(pageSize))
+		q.Set("group", "false")
+
+		body, err := c.doJSON(ctx, creds, http.MethodGet, "/v1/finance/orders", q, nil)
+		if err != nil {
+			return nil, err
+		}
+
+		var resp struct {
+			OrderItems []FinanceOrderItem `json:"orderItems"`
+			Data       *struct {
+				OrderItems []FinanceOrderItem `json:"orderItems"`
+			} `json:"data"`
+			Payload *struct {
+				OrderItems []FinanceOrderItem `json:"orderItems"`
+			} `json:"payload"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return nil, fmt.Errorf("uzum decode finance orders: %w", err)
+		}
+
+		items := resp.OrderItems
+		if items == nil && resp.Data != nil {
+			items = resp.Data.OrderItems
+		}
+		if items == nil && resp.Payload != nil {
+			items = resp.Payload.OrderItems
+		}
+		all = append(all, items...)
+		if len(items) < pageSize {
+			break
+		}
+	}
+
+	return all, nil
+}
+
+// GetFinanceExpenses fetches paginated shop expenses via GET /v1/finance/expenses.
+func (c *Client) GetFinanceExpenses(ctx context.Context, creds Credentials, fromMs, toMs int64) ([]FinanceExpenseItem, error) {
+	shopID, err := c.ResolveShopID(ctx, creds)
+	if err != nil {
+		return nil, err
+	}
+
+	const pageSize = 100
+	const maxPages = 50
+	var all []FinanceExpenseItem
+
+	for page := 0; page < maxPages; page++ {
+		q := url.Values{}
+		q.Set("shopIds", strconv.FormatInt(shopID, 10))
+		q.Set("dateFrom", strconv.FormatInt(fromMs, 10))
+		q.Set("dateTo", strconv.FormatInt(toMs, 10))
+		q.Set("page", strconv.Itoa(page))
+		q.Set("size", strconv.Itoa(pageSize))
+
+		body, err := c.doJSON(ctx, creds, http.MethodGet, "/v1/finance/expenses", q, nil)
+		if err != nil {
+			return nil, err
+		}
+
+		var resp struct {
+			Payments []FinanceExpenseItem `json:"payments"`
+			Payload  *struct {
+				Payments []FinanceExpenseItem `json:"payments"`
+			} `json:"payload"`
+			Data *struct {
+				Payments []FinanceExpenseItem `json:"payments"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return nil, fmt.Errorf("uzum decode finance expenses: %w", err)
+		}
+
+		items := resp.Payments
+		if items == nil && resp.Payload != nil {
+			items = resp.Payload.Payments
+		}
+		if items == nil && resp.Data != nil {
+			items = resp.Data.Payments
+		}
+		all = append(all, items...)
+		if len(items) < pageSize {
+			break
+		}
+	}
+
+	return all, nil
 }
 
 // SendPriceData updates SKU prices for a product via POST /v1/product/{shopId}/sendPriceData.

@@ -713,14 +713,18 @@ func NewRouter(deps RouterDeps) chi.Router {
 					}
 				})
 
-				// Uzum Market — direct Contour A OpenAPI price executor (UZS)
+				// Uzum Market — direct Contour A OpenAPI price executor, promotions, and DRR analytics (UZS)
 				scoped.Route("/uzum", func(uz chi.Router) {
 					if deps.UzumPriceHandler != nil {
 						uz.Get("/prices", deps.UzumPriceHandler.ListPrices)
 						uz.With(managePermission).Post("/prices/apply", deps.UzumPriceHandler.ApplyPrices)
+						uz.Get("/promotions", deps.UzumPriceHandler.GetPromotions)
+						uz.Get("/marketing/summary", deps.UzumPriceHandler.GetMarketingSummary)
 					} else {
 						uz.Get("/prices", notImplemented)
 						uz.With(managePermission).Post("/prices/apply", notImplemented)
+						uz.Get("/promotions", notImplemented)
+						uz.Get("/marketing/summary", notImplemented)
 					}
 				})
 
