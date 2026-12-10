@@ -353,7 +353,7 @@ func (c *Client) doJSON(ctx context.Context, creds Credentials, method, path str
 			return nil, fmt.Errorf("uzum request failed: %w", err)
 		}
 		respBody, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if readErr != nil {
 			return nil, fmt.Errorf("uzum read response: %w", readErr)
 		}

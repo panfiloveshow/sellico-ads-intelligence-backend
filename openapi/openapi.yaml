@@ -6064,6 +6064,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LegacyPriceDispatchError'
+  /api/v1/uzum/prices:
+    get:
+      tags:
+        - Prices
+      summary: List Uzum Market SKU prices via Seller OpenAPI
+      description: Fetches live Uzum Market products and SKU prices in UZS directly from Uzum Seller OpenAPI.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: shop_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Uzum SKU prices in UZS
+        '401':
+          description: Unauthorized
+  /api/v1/uzum/prices/apply:
+    post:
+      tags:
+        - Prices
+      summary: Apply Uzum Market SKU prices in UZS
+      description: Sends price updates directly to Uzum Seller OpenAPI (/v1/product/{shopId}/sendPriceData) with UZS min/max guards.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                shop_id:
+                  type: integer
+                  format: int64
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - sku_id
+                      - sell_price_uzs
+                    properties:
+                      sku_id:
+                        type: integer
+                        format: int64
+                      sell_price_uzs:
+                        type: integer
+                        format: int64
+                      full_price_uzs:
+                        type: integer
+                        format: int64
+      responses:
+        '200':
+          description: Uzum prices applied
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
 
 components:
   securitySchemes:
