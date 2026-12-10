@@ -19,7 +19,7 @@ func TestManagerIntegrationRequiresFreshExactScopedMetadata(t *testing.T) {
 	}{
 		{"valid", nil, true}, {"foreign workspace", map[string]any{"work_space_id": 4}, false}, {"different id", map[string]any{"id": 29}, false},
 		{"disabled", map[string]any{"status": "inactive"}, false}, {"unknown status", map[string]any{"status": nil}, false},
-		{"unsupported marketplace", map[string]any{"type": "Uzum"}, false},
+		{"unsupported marketplace", map[string]any{"type": "AliExpress"}, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			calls := 0
