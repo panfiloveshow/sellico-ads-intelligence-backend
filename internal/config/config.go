@@ -51,6 +51,9 @@ type Config struct {
 	OzonSellerAPIBaseURL string // env: OZON_SELLER_API_BASE_URL, default: "https://api-seller.ozon.ru"
 	OzonPerfAPIBaseURL   string // env: OZON_PERF_API_BASE_URL, default: "https://api-performance.ozon.ru"
 
+	// Uzum Seller OpenAPI (Contour A direct price executor)
+	UzumAPIBaseURL string // env: UZUM_API_BASE_URL, default: "https://api-seller.uzum.uz/api/seller-openapi"
+
 	// LLM (Ozon AI autopilot; provider-agnostic OpenAI-compatible endpoint).
 	// Empty LLM_API_KEY disables the AI module entirely (no scheduling, runs
 	// recorded as 'skipped'). The default free-tier provider has multi-minute
@@ -178,6 +181,7 @@ func Load() *Config {
 		AdsReadStatsLimit:                  getEnvAsInt("ADS_READ_STATS_LIMIT", 20000),
 		OzonSellerAPIBaseURL:               getEnvOrDefault("OZON_SELLER_API_BASE_URL", "https://api-seller.ozon.ru"),
 		OzonPerfAPIBaseURL:                 getEnvOrDefault("OZON_PERF_API_BASE_URL", "https://api-performance.ozon.ru"),
+		UzumAPIBaseURL:                     getEnvOrDefault("UZUM_API_BASE_URL", "https://api-seller.uzum.uz/api/seller-openapi"),
 		LLMBaseURL:                         getEnvOrDefault("LLM_BASE_URL", "https://openrouter.ai/api/v1"),
 		LLMAPIKey:                          getEnvOrDefault("LLM_API_KEY", ""),
 		LLMModel:                           getEnvOrDefault("LLM_MODEL", "z-ai/glm-5.2:free"),

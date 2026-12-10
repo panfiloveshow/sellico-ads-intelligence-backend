@@ -20,6 +20,7 @@ import (
 	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/integration/ozon"
 	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/integration/sellico"
 	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/integration/seo"
+	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/integration/uzum"
 	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/integration/wb"
 	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/service"
 	"github.com/panfiloveshow/sellico-ads-intelligence-backend/internal/transport"
@@ -45,6 +46,7 @@ func main() {
 	wbClient := wb.NewClient(cfg, deps.Logger).WithAdGuard(deps.Queries)
 	ozonSellerClient := ozon.NewSellerClient(cfg, deps.Logger)
 	ozonPerfClient := ozon.NewPerfClient(cfg, deps.Logger).WithAdGuard(deps.Queries)
+	uzumClient := uzum.NewClient(cfg.UzumAPIBaseURL)
 	asynqRedisOpt, err := asynq.ParseRedisURI(cfg.RedisURL)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "parse api redis uri: %v\n", err)
@@ -160,6 +162,7 @@ func main() {
 	ozonSyncService := service.NewOzonSyncService(deps.Queries, ozonSellerClient, ozonPerfClient, []byte(cfg.EncryptionKey), deps.Logger)
 	ozonCampaignActionsService := service.NewOzonCampaignActionsService(deps.Queries, ozonPerfClient, []byte(cfg.EncryptionKey), deps.Logger)
 	ozonRepricerService := service.NewOzonRepricerService(deps.Queries, ozonSellerClient, []byte(cfg.EncryptionKey), deps.Logger)
+	uzumPriceExecutor := service.NewUzumPriceExecutor(uzumClient, sellicoClient, sellicoTokenManager, deps.Logger)
 	if cfg.ManagerPriceExecutionEnabled {
 		validator := service.NewManagerPriceFinancialValidator(cfg.ProductsAPIBaseURL)
 		service.WithManagerWBPriceValidator(validator)(repricerService)
@@ -362,6 +365,7 @@ func main() {
 			}
 			return taskErr
 		}),
+		UzumPriceHandler: handler.NewUzumPriceHandler(uzumPriceExecutor),
 	})
 
 	addr := fmt.Sprintf("%s:%d", cfg.ServerHost, cfg.ServerPort)

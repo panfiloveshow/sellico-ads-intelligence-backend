@@ -66,6 +66,7 @@ type RouterDeps struct {
 	ProductEconomicsHandler             *handler.ProductEconomicsHandler
 	PriceHandler                        *handler.PriceHandler
 	OzonHandler                         *handler.OzonHandler
+	UzumPriceHandler                    *handler.UzumPriceHandler
 }
 
 // notImplemented is a placeholder handler returning 501 Not Implemented.
@@ -709,6 +710,17 @@ func NewRouter(deps RouterDeps) chi.Router {
 						oz.Get("/campaigns/{id}/stats", notImplemented)
 						oz.Get("/prices", notImplemented)
 						oz.With(managePermission).Post("/sync", notImplemented)
+					}
+				})
+
+				// Uzum Market — direct Contour A OpenAPI price executor (UZS)
+				scoped.Route("/uzum", func(uz chi.Router) {
+					if deps.UzumPriceHandler != nil {
+						uz.Get("/prices", deps.UzumPriceHandler.ListPrices)
+						uz.With(managePermission).Post("/prices/apply", deps.UzumPriceHandler.ApplyPrices)
+					} else {
+						uz.Get("/prices", notImplemented)
+						uz.With(managePermission).Post("/prices/apply", notImplemented)
 					}
 				})
 

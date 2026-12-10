@@ -29,6 +29,8 @@ func (c *Client) VerifyManagerIntegration(ctx context.Context, token, workspaceI
 		market = "wb"
 	case "ozon":
 		market = "ozon"
+	case "uzum", "uzum_market", "uzum market":
+		market = "uzum"
 	}
 	if market == "" {
 		return nil, ErrManagerScopeDenied
