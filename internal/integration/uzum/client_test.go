@@ -13,10 +13,11 @@ import (
 )
 
 func TestClient_GetProductsAndHeaders(t *testing.T) {
-	var gotAuth, gotUA, gotPath, gotQuery string
+	var gotAuth, gotUA, gotLang, gotPath, gotQuery string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
 		gotUA = r.Header.Get("User-Agent")
+		gotLang = r.Header.Get("Accept-Language")
 		gotPath = r.URL.Path
 		gotQuery = r.URL.RawQuery
 		w.Header().Set("Content-Type", "application/json")
@@ -53,6 +54,7 @@ func TestClient_GetProductsAndHeaders(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "raw-uzum-token", gotAuth)
 	require.Equal(t, DefaultUserAgent, gotUA)
+	require.Equal(t, "ru-RU", gotLang)
 	require.Equal(t, "/v1/product/shop/93581", gotPath)
 	require.Contains(t, gotQuery, "filter=ALL")
 	require.Equal(t, int64(1), page.Total())

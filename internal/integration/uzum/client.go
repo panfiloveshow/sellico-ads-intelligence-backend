@@ -484,6 +484,7 @@ func (c *Client) doJSON(ctx context.Context, creds Credentials, method, path str
 		// Uzum Seller OpenAPI requires raw API key without Bearer prefix and an explicit User-Agent.
 		httpReq.Header.Set("Authorization", token)
 		httpReq.Header.Set("Accept", "application/json")
+		httpReq.Header.Set("Accept-Language", "ru-RU")
 		httpReq.Header.Set("User-Agent", c.userAgent)
 		if encoded != nil {
 			httpReq.Header.Set("Content-Type", "application/json")
