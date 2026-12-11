@@ -8,7 +8,7 @@
 # Here TARGET is used ONLY in the final stage, which makes this stage byte-identical
 # for both images: buildx builds it once and reuses it. Compiling the second
 # binary costs almost nothing because every internal/* package is already built.
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 RUN apk add --no-cache git ca-certificates
 
